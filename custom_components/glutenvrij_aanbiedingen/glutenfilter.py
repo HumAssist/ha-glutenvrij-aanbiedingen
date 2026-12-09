@@ -33,6 +33,8 @@ class GlutenFilter:
         if offer.store_label_glutenfree:
             return "label"
         brand = _norm(offer.brand)
+        if offer.extra.get("strict"):
+            text = _norm(" ".join(filter(None, [offer.brand, offer.name])))
         for b in self.brands:
             if (brand and brand.startswith(b)) or re.search(rf"\b{re.escape(b)}\b", text):
                 return "merk"

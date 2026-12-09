@@ -33,12 +33,14 @@ Een product telt mee als het aan één van deze voorwaarden voldoet. De lijsten 
 De uitsluitlijst gaat altijd voor. Staat er bijvoorbeeld "bevat gluten" in de tekst, dan telt het product niet mee.
 
 ## Status per winkel
-| Winkel | Bron | Status |
+| Winkel | Bron | Glutenvrij herkennen |
 |---|---|---|
-| AH | app-API | te testen |
-| Jumbo | mobiele API | te testen |
-| Lidl | zoek-API van lidl.nl | te testen |
-| Aldi, PLUS, Ekoplaza | zoekpagina (JSON-LD) | experimenteel |
+| AH | app-API (zoeken op merken/trefwoorden, alleen bonus) | titel/merk |
+| Jumbo | GraphQL jumbo.com (alleen promoties) | titel/merk |
+| Lidl | aanbiedingenpagina (alleen Food) | titel/omschrijving |
+| Aldi | aanbiedingenpagina (`__NEXT_DATA__`) | titel/omschrijving |
+| Ekoplaza | zoek-API met aanbiedingsfilter | certificaat "Glutenvrij" + titel |
+| PLUS | nog niet ondersteund (CSRF-token vereist) | – |
 
 Alle bronnen zijn onofficieel en kunnen zonder aankondiging veranderen. Als één winkel faalt, blijven de andere werken. De fout zie je in de folder en in het attribuut `fout`.
 

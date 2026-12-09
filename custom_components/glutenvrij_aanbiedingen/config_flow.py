@@ -15,7 +15,7 @@ from .const import (
 )
 
 STORES_SEL = selector.SelectSelector(selector.SelectSelectorConfig(
-    options=[selector.SelectOptionDict(value=k, label=v) for k, v in STORE_NAMES.items()],
+    options=[selector.SelectOptionDict(value=k, label=v + (" (nog niet ondersteund)" if k == "plus" else "")) for k, v in STORE_NAMES.items()],
     multiple=True, mode=selector.SelectSelectorMode.LIST,
 ))
 RADIUS_SEL = selector.NumberSelector(selector.NumberSelectorConfig(
@@ -30,7 +30,7 @@ TEXT_SEL = selector.TextSelector(selector.TextSelectorConfig(multiline=True))
 
 def _base_schema(cur: dict) -> dict:
     return {
-        vol.Required(CONF_STORES, default=cur.get(CONF_STORES, list(STORE_NAMES))): STORES_SEL,
+        vol.Required(CONF_STORES, default=cur.get(CONF_STORES, [k for k in STORE_NAMES if k != "plus"])): STORES_SEL,
         vol.Required(CONF_SCAN_HOURS, default=cur.get(CONF_SCAN_HOURS, DEFAULT_SCAN_HOURS)): HOURS_SEL,
     }
 

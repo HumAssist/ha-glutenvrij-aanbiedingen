@@ -42,8 +42,7 @@ class AlbertHeijn(Store):
             for p in data.get("products", []):
                 if not p.get("isBonus"):
                     continue
-                props = p.get("properties") or {}
-                label = any("gluten" in str(v).lower() for v in props.values()) or GLUTEN_FILTER in str(props)
+                # Zoeken op "glutenvrij" geeft ook komkommers e.d.: alleen titel+merk telt (strenge match)
                 imgs = sorted(p.get("images") or [], key=lambda i: i.get("width", 0))
                 out.append(
                     Offer(
@@ -51,15 +50,14 @@ class AlbertHeijn(Store):
                         product_id=str(p.get("webshopId")),
                         name=p.get("title", ""),
                         brand=p.get("brand"),
-                        description=p.get("descriptionHighlights"),
                         image=imgs[-1]["url"] if imgs else None,
                         url=f"https://www.ah.nl/producten/product/wi{p.get('webshopId')}",
                         price=to_float(p.get("currentPrice")),
                         old_price=to_float(p.get("priceBeforeBonus")),
                         promo_text=p.get("bonusMechanism"),
+                        extra={"strict": True},
                         valid_from=parse_date(p.get("bonusStartDate")),
                         valid_to=parse_date(p.get("bonusEndDate")),
-                        store_label_glutenfree=label,
                     )
                 )
             pages = (data.get("page") or {}).get("totalPages", 1)
