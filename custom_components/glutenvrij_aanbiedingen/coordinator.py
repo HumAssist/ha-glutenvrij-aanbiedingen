@@ -11,7 +11,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from . import locator
 from .const import (
-    CONF_BRANDS, CONF_EXCLUDE, CONF_KEYWORDS, CONF_POSTCODE_ENTITY, CONF_RADIUS_ENTITY,
+    CONF_BRANDS, CONF_EXCLUDE, CONF_KEYWORDS, CONF_POSTCODE, CONF_POSTCODE_ENTITY, CONF_RADIUS, CONF_RADIUS_ENTITY,
     CONF_SCAN_HOURS, CONF_STORES, DEFAULT_BRANDS, DEFAULT_EXCLUDE, DEFAULT_KEYWORDS,
     DEFAULT_RADIUS_KM, DEFAULT_SCAN_HOURS, DOMAIN, EVENT_NEW, PANEL_URL, STORE_NAMES,
 )
@@ -42,6 +42,8 @@ class GlutenvrijCoordinator(DataUpdateCoordinator[dict]):
         self._nearby_key: tuple | None = None
         self._nearby_ts: datetime | None = None
         self.refreshing = False
+        self._postcode: str | None = self.opts.get(CONF_POSTCODE) or None
+        self._radius: float = float(self.opts.get(CONF_RADIUS, DEFAULT_RADIUS_KM))
 
     # ---------- instellingen ----------
     @property
@@ -57,14 +59,22 @@ class GlutenvrijCoordinator(DataUpdateCoordinator[dict]):
 
     @property
     def postcode(self) -> str | None:
-        return self._helper(CONF_POSTCODE_ENTITY)
+        """Eigen entiteit; een (oude) externe helper wint als die is ingesteld."""
+        return self._helper(CONF_POSTCODE_ENTITY) or self._postcode
 
     @property
     def radius(self) -> float:
         try:
-            return float(self._helper(CONF_RADIUS_ENTITY) or DEFAULT_RADIUS_KM)
+            return float(self._helper(CONF_RADIUS_ENTITY) or self._radius)
         except ValueError:
-            return DEFAULT_RADIUS_KM
+            return self._radius
+
+    async def async_set_location(self, postcode: str | None = None, radius: float | None = None) -> None:
+        if postcode is not None:
+            self._postcode = postcode.strip().upper().replace(" ", "") or None
+        if radius is not None:
+            self._radius = float(radius)
+        await self.async_rebuild()
 
     def _filter(self) -> GlutenFilter:
         return GlutenFilter(

@@ -15,7 +15,7 @@ from homeassistant.helpers.typing import ConfigType
 from .const import CONF_POSTCODE_ENTITY, CONF_RADIUS_ENTITY, DOMAIN, PANEL_URL, STATIC_URL
 from .coordinator import GlutenvrijCoordinator
 
-PLATFORMS = [Platform.SENSOR, Platform.BUTTON]
+PLATFORMS = [Platform.SENSOR, Platform.BUTTON, Platform.TEXT, Platform.NUMBER]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 type GlutenvrijConfigEntry = ConfigEntry[GlutenvrijCoordinator]
 
@@ -75,7 +75,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: GlutenvrijConfigEntry) -
             hass,
             webcomponent_name="glutenvrij-panel",
             frontend_url_path=PANEL_URL,
-            module_url=f"{STATIC_URL}/glutenvrij-panel.js?v=0.2.0",
+            module_url=f"{STATIC_URL}/glutenvrij-panel.js?v=0.3.0",
             sidebar_title="Glutenvrij",
             sidebar_icon="mdi:barley-off",
             require_admin=False,

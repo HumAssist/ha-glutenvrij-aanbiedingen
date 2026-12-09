@@ -1,14 +1,21 @@
 {
   "domain": "glutenvrij_aanbiedingen",
   "name": "Glutenvrije aanbiedingen",
-  "codeowners": ["@HummelsTech"],
+  "codeowners": [
+    "@HummelsTech"
+  ],
   "config_flow": true,
-  "dependencies": ["frontend", "http", "panel_custom", "websocket_api"],
+  "dependencies": [
+    "frontend",
+    "http",
+    "panel_custom",
+    "websocket_api"
+  ],
   "documentation": "https://github.com/HumAssist/ha-glutenvrij-aanbiedingen",
   "integration_type": "service",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/HumAssist/ha-glutenvrij-aanbiedingen/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.2.0"
+  "version": "0.3.0"
 }

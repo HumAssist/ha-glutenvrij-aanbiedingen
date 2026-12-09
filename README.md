@@ -7,10 +7,7 @@ Alles draait binnen HA zelf: geen Docker, geen add-on en geen API-sleutels.
 ## Installatie
 1. **HACS:** ga naar ⋮ → *Custom repositories*, voeg deze repo toe (type *Integration*) en installeer *Glutenvrije aanbiedingen*. Herstart daarna HA.
    Zonder HACS kopieer je `custom_components/glutenvrij_aanbiedingen` naar `/config/custom_components/` en herstart je HA.
-2. **Helpers** (optioneel, nodig voor filialen in de buurt): ga naar *Instellingen → Apparaten & diensten → Helpers*.
-   - Tekst: `input_text.glutenvrij_postcode`, bijvoorbeeld `1234AB`
-   - Nummer: `input_number.glutenvrij_straal`, van 1 tot 50 km
-3. Ga naar *Integratie toevoegen → Glutenvrije aanbiedingen* en kies de winkels, de helpers en hoe vaak er opgehaald wordt.
+2. Ga naar *Integratie toevoegen → Glutenvrije aanbiedingen* en kies je winkels, je postcode en de zoekstraal. Postcode en straal zijn optioneel en alleen nodig voor de filialen in de buurt.
 
 Het eerste ophalen gebeurt op de achtergrond en duurt een paar minuten.
 
@@ -20,6 +17,7 @@ Het eerste ophalen gebeurt op de achtergrond en duurt een paar minuten.
   - `sensor.glutenvrije_aanbiedingen_totaal`
   - `sensor.glutenvrije_aanbiedingen_nieuw`
   - één sensor per winkel, met de attributen `aanbiedingen`, `filialen_dichtbij` en `fout`
+- **Locatie:** `text.glutenvrije_aanbiedingen_postcode` en `number.glutenvrije_aanbiedingen_zoekstraal`. Je kunt ze aanpassen vanaf elk dashboard.
 - **Knop:** `button.glutenvrije_aanbiedingen_nu_ophalen`
 - **Event:** `glutenvrij_aanbiedingen_nieuw`, met de velden `aantal`, `winkels`, `producten` en `folder_url`
 - **Blueprint voor meldingen:** [importeer deze](blueprints/automation/glutenvrij_aanbiedingen/melding_nieuwe_aanbiedingen.yaml). Als je op de melding tikt, opent de folder.
