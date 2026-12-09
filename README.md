@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" alt="Glutenvrije aanbiedingen" width="380"></p>
+
 # Glutenvrije aanbiedingen voor Home Assistant
 
 Zoekt automatisch de glutenvrije aanbiedingen bij **Albert Heijn, Jumbo, Lidl, Aldi, PLUS en Ekoplaza**. Je ziet ze als folder in de zijbalk van Home Assistant, met de dichtstbijzijnde filialen erbij, en je krijgt een melding zodra er iets nieuws is.
@@ -47,3 +49,6 @@ Alle bronnen zijn onofficieel en kunnen zonder aankondiging veranderen. Als éé
 pip install pytest-homeassistant-custom-component home-assistant-frontend
 pytest -q
 ```
+
+## Logo
+Eigen ontwerp: een graanaar met een kortingslabel. Het is bewust géén doorgestreepte korenaar, want dat is een beschermd keurmerk. Het merklogo wordt getoond vanaf HA 2026.3 (map `brand/`).

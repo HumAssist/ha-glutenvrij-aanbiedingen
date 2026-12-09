@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 256" width="760" height="256">
+<g>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F6C453"/><stop offset="1" stop-color="#E39B1B"/>
+    </linearGradient>
+  </defs>
+  <!-- graanaar -->
+  <g transform="rotate(-18 110 128)">
+    <path d="M110 232 C110 180 110 120 110 40" stroke="#C98512" stroke-width="9" stroke-linecap="round" fill="none"/>
+    <g fill="url(#g)" stroke="#B7770F" stroke-width="3">
+      <ellipse cx="110" cy="34" rx="13" ry="24"/>
+      <g id="pair">
+        <ellipse cx="91" cy="72" rx="13" ry="24" transform="rotate(-32 91 72)"/>
+        <ellipse cx="129" cy="72" rx="13" ry="24" transform="rotate(32 129 72)"/>
+      </g>
+      <use href="#pair" transform="translate(0 36)"/>
+      <use href="#pair" transform="translate(0 72)"/>
+      <use href="#pair" transform="translate(0 108)"/>
+    </g>
+  </g>
+  <!-- prijslabel -->
+  <g transform="rotate(-20 182 176)">
+    <path d="M140 146 h70 a10 10 0 0 1 10 10 v40 a10 10 0 0 1 -10 10 h-70 l-26 -30 z" fill="#2F9E5B" stroke="#ffffff" stroke-width="7" stroke-linejoin="round"/>
+    <circle cx="136" cy="176" r="6" fill="#ffffff"/>
+    <text x="182" y="192" font-family="DejaVu Sans, Arial, sans-serif" font-size="44" font-weight="800" fill="#ffffff" text-anchor="middle">%</text>
+  </g>
+</g>
+<text x="270" y="120" font-family="DejaVu Sans, Arial, sans-serif" font-size="78" font-weight="800" fill="#1d1d1b">Glutenvrij</text>
+<text x="272" y="196" font-family="DejaVu Sans, Arial, sans-serif" font-size="56" font-weight="600" fill="#2F9E5B">aanbiedingen</text>
+</svg>
