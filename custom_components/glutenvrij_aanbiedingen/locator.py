@@ -6,9 +6,10 @@ import math
 import aiohttp
 
 PDOK = "https://api.pdok.nl/bzk/locatieserver/search/v3_1/free"
+# (url, timeout): de hoofdserver krijgt een korte timeout, de laatste de volle tijd
 OVERPASS_SERVERS = (
-    "https://overpass-api.de/api/interpreter",
-    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+    ("https://overpass-api.de/api/interpreter", 30),
+    ("https://maps.mail.ru/osm/tools/overpass/api/interpreter", 100),
 )
 UA = "ha-glutenvrij-aanbiedingen/0.5"
 
@@ -69,10 +70,10 @@ async def nearby(session: aiohttp.ClientSession, postcode: str, radius_km: float
 async def _overpass(session: aiohttp.ClientSession, query: str) -> list:
     """Probeer de Overpass-servers op volgorde; trage/kapotte servers worden overgeslagen."""
     errors = []
-    for url in OVERPASS_SERVERS:
+    for url, timeout in OVERPASS_SERVERS:
         try:
             async with session.post(url, data={"data": query}, headers={"User-Agent": UA},
-                                    timeout=aiohttp.ClientTimeout(total=100)) as r:
+                                    timeout=aiohttp.ClientTimeout(total=timeout)) as r:
                 r.raise_for_status()
                 data = await r.json(content_type=None)  # HTML-foutpagina → ValueError
             if not isinstance(data, dict) or "elements" not in data:

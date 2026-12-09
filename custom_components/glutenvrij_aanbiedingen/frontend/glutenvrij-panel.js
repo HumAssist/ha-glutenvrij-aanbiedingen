@@ -84,7 +84,7 @@ class GlutenvrijPanel extends HTMLElement {
         const items = (d.offers || []).filter((o) => o.store === k);
         const near = s.nearby?.length
           ? "📍 " + s.nearby.map((f) => `${esc(f.adres || f.naam)} (${f.afstand_km} km)`).join(" · ")
-          : d.nearby_error ? "Filialen tijdelijk niet beschikbaar" : d.postcode ? `Geen filiaal binnen ${d.radius_km} km` : "";
+          : d.nearby_error ? "Filialen tijdelijk niet beschikbaar" : d.nearby_loading ? "Filialen zoeken…" : d.postcode ? `Geen filiaal binnen ${d.radius_km} km` : "";
         const err = s.run && !s.run.ok ? `<div class="err">⚠️ Ophalen mislukt (${tijd(s.run.last_run)}): ${esc(s.run.error)}</div>` : "";
         return `<section style="--c:${COLORS[k] || "var(--primary-color)"}">
           <div class="sh"><h2>${esc(s.name)}${s.experimental ? '<span class="badge">experimenteel</span>' : ""}</h2><div class="near">${near}</div></div>
