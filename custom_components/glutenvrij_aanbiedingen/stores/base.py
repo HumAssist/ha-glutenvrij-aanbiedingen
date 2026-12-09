@@ -67,6 +67,11 @@ class Store:
             r.raise_for_status()
             return await r.text()
 
+    async def post_json(self, url: str, payload: dict, **kw):
+        async with self.session.post(url, json=payload, timeout=TIMEOUT, **kw) as r:
+            r.raise_for_status()
+            return await r.json(content_type=None)
+
     async def fetch(self) -> list[Offer]:
         seen: dict[str, Offer] = {}
         errors = 0

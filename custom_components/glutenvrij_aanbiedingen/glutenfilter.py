@@ -6,6 +6,10 @@ import unicodedata
 from .models import Offer
 
 
+# "vrij van kleurstof, gluten en lactose", "zonder toegevoegde gluten"
+FREE_FROM_RE = re.compile(r"\b(vrij van|zonder)\b[^.]{0,40}\bgluten\b")
+
+
 def _norm(s: str | None) -> str:
     s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode()
     return re.sub(r"\s+", " ", s.lower()).strip()
@@ -33,10 +37,12 @@ class GlutenFilter:
         if offer.store_label_glutenfree:
             return "label"
         brand = _norm(offer.brand)
+        if offer.extra.get("strict"):
+            text = _norm(" ".join(filter(None, [offer.brand, offer.name])))
         for b in self.brands:
             if (brand and brand.startswith(b)) or re.search(rf"\b{re.escape(b)}\b", text):
                 return "merk"
-        if any(k in text for k in self.keywords):
+        if any(k in text for k in self.keywords) or FREE_FROM_RE.search(text):
             return "trefwoord"
         return None
 

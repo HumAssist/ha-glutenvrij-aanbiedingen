@@ -22,7 +22,12 @@ async def fake_fetch(self):
 
 
 async def test_setup_and_new_event(hass: HomeAssistant, hass_ws_client):
-    with patch("custom_components.glutenvrij_aanbiedingen.stores.base.Store.fetch", fake_fetch), \
+    from contextlib import ExitStack
+    from custom_components.glutenvrij_aanbiedingen.stores import ALL_STORES
+    stack = ExitStack()
+    for cls in ALL_STORES.values():
+        stack.enter_context(patch.object(cls, "fetch", fake_fetch))
+    with stack, \
          patch("custom_components.glutenvrij_aanbiedingen.locator.nearby", return_value={"lidl": [{"naam": "Lidl", "adres": "Straat 1", "afstand_km": 1.2}]}):
         r = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
         assert r["type"] is FlowResultType.FORM
