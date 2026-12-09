@@ -58,7 +58,8 @@ class AlbertHeijn(Store):
                         # bij x-voor-y-acties is currentPrice leeg: toon normale prijs + mechanisme
                         price=current or to_float(p.get("priceBeforeBonus")),
                         old_price=to_float(p.get("priceBeforeBonus")) if current else None,
-                        promo_text=p.get("bonusMechanism"),
+                        promo_text=p.get("bonusMechanism") or next(
+                            (d.get("defaultDescription") for d in p.get("discountLabels") or [] if d.get("defaultDescription")), None),
                         extra={"strict": True},
                         valid_from=parse_date(p.get("bonusStartDate")),
                         valid_to=parse_date(p.get("bonusEndDate")),
