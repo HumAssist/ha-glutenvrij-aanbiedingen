@@ -6,8 +6,15 @@ import math
 import aiohttp
 
 PDOK = "https://api.pdok.nl/bzk/locatieserver/search/v3_1/free"
-OVERPASS = "https://overpass-api.de/api/interpreter"
-UA = "ha-glutenvrij-aanbiedingen/0.2"
+OVERPASS_SERVERS = (
+    "https://overpass-api.de/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+)
+UA = "ha-glutenvrij-aanbiedingen/0.5"
+
+
+class LocatorError(Exception):
+    """Filialen konden niet opgehaald worden."""
 
 
 def _dist(lat1, lon1, lat2, lon2) -> float:
@@ -32,15 +39,12 @@ async def nearby(session: aiohttp.ClientSession, postcode: str, radius_km: float
                  brands: dict[str, str]) -> dict[str, list]:
     loc = await geocode(session, postcode)
     if not loc:
-        return {}
+        raise LocatorError(f"postcode {postcode} niet gevonden")
     lat, lon = loc
     brand_re = "|".join(brands.values())
-    q = (f'[out:json][timeout:25];nwr["shop"~"supermarket|health_food|convenience"]'
+    q = (f'[out:json][timeout:90];nwr["shop"~"^(supermarket|health_food)$"]'
          f'["brand"~"^({brand_re})$",i](around:{int(radius_km * 1000)},{lat},{lon});out center tags;')
-    async with session.post(OVERPASS, data={"data": q}, headers={"User-Agent": UA},
-                            timeout=aiohttp.ClientTimeout(total=40)) as r:
-        r.raise_for_status()
-        elements = (await r.json(content_type=None)).get("elements", [])
+    elements = await _overpass(session, q)
     result: dict[str, list] = {k: [] for k in brands}
     for el in elements:
         t = el.get("tags", {})
@@ -50,7 +54,7 @@ async def nearby(session: aiohttp.ClientSession, postcode: str, radius_km: float
             continue
         for key, brand in brands.items():
             if t.get("brand", "").lower() == brand.lower():
-                addr = " ".join(filter(None, [t.get("addr:street"), t.get("addr:housenumber")]))
+                addr = " ".join(filter(None, [t.get("addr:street"), t.get("addr:housenumber")])) if t.get("addr:street") else ""
                 result[key].append({
                     "naam": t.get("name", brand),
                     "adres": ", ".join(filter(None, [addr, t.get("addr:city")])),
@@ -60,3 +64,20 @@ async def nearby(session: aiohttp.ClientSession, postcode: str, radius_km: float
     for v in result.values():
         v.sort(key=lambda s: s["afstand_km"])
     return result
+
+
+async def _overpass(session: aiohttp.ClientSession, query: str) -> list:
+    """Probeer de Overpass-servers op volgorde; trage/kapotte servers worden overgeslagen."""
+    errors = []
+    for url in OVERPASS_SERVERS:
+        try:
+            async with session.post(url, data={"data": query}, headers={"User-Agent": UA},
+                                    timeout=aiohttp.ClientTimeout(total=100)) as r:
+                r.raise_for_status()
+                data = await r.json(content_type=None)  # HTML-foutpagina → ValueError
+            if not isinstance(data, dict) or "elements" not in data:
+                raise ValueError("geen elements in antwoord")
+            return data["elements"]
+        except Exception as err:  # noqa: BLE001
+            errors.append(f"{url.split('/')[2]}: {type(err).__name__} {err}"[:120])
+    raise LocatorError("; ".join(errors))

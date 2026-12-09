@@ -67,3 +67,22 @@ async def test_ah_skips_volume_voordeel():
     s.get_json = AsyncMock(return_value=data)
     out = await s.search("glutenvrij")
     assert [o.product_id for o in out] == ["1"] and out[0].price == 1.49 and out[0].old_price is None
+
+
+async def test_overpass_fallback():
+    from unittest.mock import MagicMock
+    from custom_components.glutenvrij_aanbiedingen import locator
+
+    class Resp:
+        def __init__(self, body): self.body = body
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): return False
+        def raise_for_status(self): pass
+        async def json(self, content_type=None):
+            if isinstance(self.body, Exception):
+                raise self.body
+            return self.body
+
+    session = MagicMock()
+    session.post = MagicMock(side_effect=[Resp(ValueError("html")), Resp({"elements": [1]})])
+    assert await locator._overpass(session, "q") == [1]
