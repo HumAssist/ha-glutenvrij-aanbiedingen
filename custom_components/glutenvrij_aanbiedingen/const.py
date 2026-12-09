@@ -1,6 +1,8 @@
 DOMAIN = "glutenvrij_aanbiedingen"
 
-CONF_POSTCODE_ENTITY = "postcode_entity"
+CONF_POSTCODE = "postcode"
+CONF_RADIUS = "radius_km"
+CONF_POSTCODE_ENTITY = "postcode_entity"  # legacy (externe helper)
 CONF_RADIUS_ENTITY = "radius_entity"
 CONF_STORES = "stores"
 CONF_SCAN_HOURS = "scan_hours"

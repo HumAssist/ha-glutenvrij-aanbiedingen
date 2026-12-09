@@ -22,13 +22,12 @@ async def fake_fetch(self):
 
 
 async def test_setup_and_new_event(hass: HomeAssistant, hass_ws_client):
-    hass.states.async_set("input_text.postcode", "1234AB")
     with patch("custom_components.glutenvrij_aanbiedingen.stores.base.Store.fetch", fake_fetch), \
          patch("custom_components.glutenvrij_aanbiedingen.locator.nearby", return_value={"lidl": [{"naam": "Lidl", "adres": "Straat 1", "afstand_km": 1.2}]}):
         r = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
         assert r["type"] is FlowResultType.FORM
         r = await hass.config_entries.flow.async_configure(r["flow_id"], {
-            "stores": ["lidl", "ah"], "postcode_entity": "input_text.postcode", "scan_hours": 6,
+            "stores": ["lidl", "ah"], "postcode": "1234 ab", "radius_km": 10, "scan_hours": 6,
         })
         assert r["type"] is FlowResultType.CREATE_ENTRY
         await hass.async_block_till_done()
@@ -54,3 +53,18 @@ async def test_setup_and_new_event(hass: HomeAssistant, hass_ws_client):
         msg = await ws.receive_json()
         assert msg["success"] and msg["result"]["total"] == 2
         assert "glutenvrij" in hass.data["frontend_panels"]
+
+        # eigen entiteiten
+        assert hass.states.get("text.glutenvrije_aanbiedingen_postcode").state == "1234AB"
+        assert hass.states.get("number.glutenvrije_aanbiedingen_search_radius").state == "10.0"
+        await hass.services.async_call("number", "set_value", {"entity_id": "number.glutenvrije_aanbiedingen_search_radius", "value": 25}, blocking=True)
+        await hass.services.async_call("text", "set_value", {"entity_id": "text.glutenvrije_aanbiedingen_postcode", "value": "5678CD"}, blocking=True)
+        await hass.async_block_till_done()
+        tot = hass.states.get("sensor.glutenvrije_aanbiedingen_total")
+        assert tot.attributes["postcode"] == "5678CD" and tot.attributes["straal_km"] == 25
+
+
+async def test_invalid_postcode(hass: HomeAssistant):
+    r = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    r = await hass.config_entries.flow.async_configure(r["flow_id"], {"stores": ["lidl"], "postcode": "abc", "radius_km": 10, "scan_hours": 6})
+    assert r["type"] is FlowResultType.FORM and r["errors"] == {"postcode": "invalid_postcode"}

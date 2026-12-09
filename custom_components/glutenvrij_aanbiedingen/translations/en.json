@@ -3,17 +3,20 @@
     "step": {
       "user": {
         "title": "Gluten-free offers",
-        "description": "Choose stores and the helpers holding your postcode and search radius. The first fetch can take a few minutes.",
+        "description": "Choose your stores. Postcode and radius are used for nearby stores; you can change them later via the entities. The first fetch takes a few minutes.",
         "data": {
+          "postcode": "Postcode (e.g. 1234AB)",
+          "radius_km": "Search radius",
           "stores": "Stores",
-          "postcode_entity": "Postcode helper",
-          "radius_entity": "Radius helper (km)",
           "scan_hours": "Fetch every"
         }
       }
     },
     "abort": {
       "single_instance_allowed": "Already configured"
+    },
+    "error": {
+      "invalid_postcode": "Invalid postcode, use 1234AB"
     }
   },
   "options": {
@@ -22,8 +25,6 @@
         "title": "Settings",
         "data": {
           "stores": "Stores",
-          "postcode_entity": "Postcode helper",
-          "radius_entity": "Radius helper (km)",
           "scan_hours": "Fetch every",
           "brands": "Gluten-free brands (one per line)",
           "keywords": "Keywords (one per line)",
@@ -44,6 +45,16 @@
     "button": {
       "vernieuwen": {
         "name": "Fetch now"
+      }
+    },
+    "text": {
+      "postcode": {
+        "name": "Postcode"
+      }
+    },
+    "number": {
+      "straal": {
+        "name": "Search radius"
       }
     }
   }
