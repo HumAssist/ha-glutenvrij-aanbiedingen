@@ -4,7 +4,7 @@ from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import STORE_NAMES
+from .const import PANEL_URL, STORE_NAMES
 from .entity import GlutenvrijEntity
 
 MAX_ATTR_ITEMS = 25  # houd attributen klein (recorder!)
@@ -17,7 +17,7 @@ def _slim(o: dict) -> dict:
 
 async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddEntitiesCallback) -> None:
     coord = entry.runtime_data
-    stores = list((coord.data or {}).get("stores", {}).keys()) or list(STORE_NAMES)
+    stores = coord.store_keys
     async_add_entities([TotaalSensor(coord), NieuwSensor(coord)] + [WinkelSensor(coord, s) for s in stores])
 
 
@@ -38,7 +38,7 @@ class TotaalSensor(GlutenvrijEntity, SensorEntity):
     def extra_state_attributes(self):
         d = self.coordinator.data
         return {
-            "folder_url": self.coordinator.folder_url,
+            "folder_url": f"/{PANEL_URL}",
             "bijgewerkt": d.get("updated"),
             "postcode": d.get("postcode"),
             "straal_km": d.get("radius_km"),
@@ -97,5 +97,5 @@ class WinkelSensor(GlutenvrijEntity, SensorEntity):
             "fout": run.get("error"),
             "experimenteel": self._s.get("experimental"),
             "aanbiedingen": [_slim(o) for o in items[:MAX_ATTR_ITEMS]],
-            "folder_url": f"{self.coordinator.base_url}/?winkel={self.store}",
+            "folder_url": f"/{PANEL_URL}?winkel={self.store}",
         }

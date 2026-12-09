@@ -15,4 +15,4 @@ class VernieuwKnop(GlutenvrijEntity, ButtonEntity):
         super().__init__(coord, "vernieuwen")
 
     async def async_press(self) -> None:
-        await self.coordinator.async_refresh_backend()
+        await self.coordinator.async_request_refresh()

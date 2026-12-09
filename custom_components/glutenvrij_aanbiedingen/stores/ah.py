@@ -21,11 +21,11 @@ class AlbertHeijn(Store):
 
     async def _auth(self) -> dict:
         if not self._token or time.time() > self._token_exp:
-            r = await self.client.post(
+            async with self.session.post(
                 f"{API}/mobile-auth/v1/auth/token/anonymous", json={"clientId": "appie"}, headers=HEADERS
-            )
-            r.raise_for_status()
-            data = r.json()
+            ) as r:
+                r.raise_for_status()
+                data = await r.json(content_type=None)
             AlbertHeijn._token = data["access_token"]
             AlbertHeijn._token_exp = time.time() + int(data.get("expires_in", 3600)) - 60
         return {**HEADERS, "Authorization": f"Bearer {self._token}"}
@@ -34,13 +34,11 @@ class AlbertHeijn(Store):
         headers = await self._auth()
         out: list[Offer] = []
         for page in range(5):
-            r = await self.client.get(
+            data = await self.get_json(
                 f"{API}/mobile-services/product/search/v2",
                 params={"query": term, "sortOn": "RELEVANCE", "page": page, "size": 100},
                 headers=headers,
             )
-            r.raise_for_status()
-            data = r.json()
             for p in data.get("products", []):
                 if not p.get("isBonus"):
                     continue

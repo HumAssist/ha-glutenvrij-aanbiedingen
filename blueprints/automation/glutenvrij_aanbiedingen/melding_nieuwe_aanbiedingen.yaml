@@ -1,6 +1,6 @@
 blueprint:
   name: Glutenvrije aanbiedingen – melding bij nieuwe
-  description: Stuurt een pushmelding met link naar de folder zodra er nieuwe glutenvrije aanbiedingen zijn.
+  description: Stuurt een pushmelding met link naar de Glutenvrij-folder in HA zodra er nieuwe glutenvrije aanbiedingen zijn.
   domain: automation
   input:
     notify_device:

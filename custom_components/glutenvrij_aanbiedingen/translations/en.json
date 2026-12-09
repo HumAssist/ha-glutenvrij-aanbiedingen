@@ -3,29 +3,31 @@
     "step": {
       "user": {
         "title": "Gluten-free offers",
-        "description": "Connect to the Docker backend.",
+        "description": "Choose stores and the helpers holding your postcode and search radius. The first fetch can take a few minutes.",
         "data": {
-          "url": "Backend URL",
-          "token": "API token (optional)",
+          "stores": "Stores",
           "postcode_entity": "Postcode helper",
-          "radius_entity": "Radius helper (km)"
+          "radius_entity": "Radius helper (km)",
+          "scan_hours": "Fetch every"
         }
       }
     },
-    "error": {
-      "cannot_connect": "Cannot reach backend"
-    },
     "abort": {
-      "already_configured": "Backend already configured"
+      "single_instance_allowed": "Already configured"
     }
   },
   "options": {
     "step": {
       "init": {
+        "title": "Settings",
         "data": {
+          "stores": "Stores",
           "postcode_entity": "Postcode helper",
           "radius_entity": "Radius helper (km)",
-          "scan_minutes": "Update every (minutes)"
+          "scan_hours": "Fetch every",
+          "brands": "Gluten-free brands (one per line)",
+          "keywords": "Keywords (one per line)",
+          "exclude": "Exclude if text contains (one per line)"
         }
       }
     }

@@ -14,11 +14,10 @@ class Jumbo(Store):
     async def search(self, term: str) -> list[Offer]:
         out: list[Offer] = []
         for offset in range(0, 250, 25):
-            r = await self.client.get(
+            data = await self.get_json(
                 f"{API}/search", params={"q": term, "offset": offset, "limit": 25}, headers=HEADERS
             )
-            r.raise_for_status()
-            prods = (r.json().get("products") or {}).get("data", [])
+            prods = (data.get("products") or {}).get("data", [])
             if not prods:
                 break
             for p in prods:

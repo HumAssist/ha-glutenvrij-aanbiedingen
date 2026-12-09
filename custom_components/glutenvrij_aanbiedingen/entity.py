@@ -1,7 +1,7 @@
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
+from .const import DOMAIN, PANEL_URL
 from .coordinator import GlutenvrijCoordinator
 
 
@@ -14,7 +14,7 @@ class GlutenvrijEntity(CoordinatorEntity[GlutenvrijCoordinator]):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, coordinator.entry.entry_id)},
             name="Glutenvrije aanbiedingen",
-            manufacturer="HummelsTech",
+            manufacturer="HumAssist",
             entry_type=DeviceEntryType.SERVICE,
-            configuration_url=coordinator.folder_url,
+            configuration_url=f"homeassistant://{PANEL_URL}",
         )

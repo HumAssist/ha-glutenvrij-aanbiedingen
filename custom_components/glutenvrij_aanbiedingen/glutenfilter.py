@@ -2,9 +2,6 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from pathlib import Path
-
-import yaml
 
 from .models import Offer
 
@@ -14,16 +11,20 @@ def _norm(s: str | None) -> str:
     return re.sub(r"\s+", " ", s.lower()).strip()
 
 
-class GlutenFilter:
-    def __init__(self, path: Path):
-        self.path = path
-        self.reload()
+def parse_list(text: str | list | None) -> list[str]:
+    if isinstance(text, list):
+        return [t.strip() for t in text if t.strip()]
+    return [t.strip() for t in re.split(r"[\n,]", text or "") if t.strip()]
 
-    def reload(self) -> None:
-        data = yaml.safe_load(self.path.read_text(encoding="utf-8")) or {}
-        self.brands = [_norm(b) for b in data.get("brands", [])]
-        self.keywords = [_norm(k) for k in data.get("keywords", [])]
-        self.exclude = [_norm(e) for e in data.get("exclude", [])]
+
+class GlutenFilter:
+    def __init__(self, brands: list[str], keywords: list[str], exclude: list[str]):
+        self.brands = [_norm(b) for b in brands]
+        self.keywords = [_norm(k) for k in keywords]
+        self.exclude = [_norm(e) for e in exclude]
+
+    def search_terms(self) -> list[str]:
+        return list(dict.fromkeys(self.keywords[:2] + self.brands))
 
     def match(self, offer: Offer) -> str | None:
         text = _norm(" ".join(filter(None, [offer.brand, offer.name, offer.description])))
@@ -42,8 +43,7 @@ class GlutenFilter:
     def apply(self, offers: list[Offer]) -> list[Offer]:
         out = []
         for o in offers:
-            reason = self.match(o)
-            if reason:
+            if reason := self.match(o):
                 o.match_reason = reason
                 out.append(o)
         return out

@@ -18,10 +18,9 @@ class Aldi(Store):
     experimental = True
 
     async def search(self, term: str) -> list[Offer]:
-        r = await self.client.get(
-            SEARCH_URL.format(q=quote(term)), headers={"User-Agent": BROWSER_UA}, follow_redirects=True
+        html = await self.get_text(
+            SEARCH_URL.format(q=quote(term)), headers={"User-Agent": BROWSER_UA}, allow_redirects=True
         )
-        r.raise_for_status()
-        offers = offers_from_jsonld(self.key, embedded_json_blobs(r.text))
+        offers = offers_from_jsonld(self.key, embedded_json_blobs(html))
         # Zonder oude prijs of geldigheid weten we niet zeker of het een actie is.
         return [o for o in offers if o.old_price or o.valid_to or o.promo_text]

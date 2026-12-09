@@ -1,76 +1,185 @@
 from __future__ import annotations
 
 import logging
-from datetime import timedelta
+from datetime import date, datetime, timedelta
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.helpers.storage import Store
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
+from . import locator
 from .const import (
-    CONF_POSTCODE_ENTITY, CONF_RADIUS_ENTITY, CONF_SCAN_MINUTES, CONF_TOKEN, CONF_URL,
-    DEFAULT_SCAN_MINUTES, DOMAIN, EVENT_NEW,
+    CONF_BRANDS, CONF_EXCLUDE, CONF_KEYWORDS, CONF_POSTCODE_ENTITY, CONF_RADIUS_ENTITY,
+    CONF_SCAN_HOURS, CONF_STORES, DEFAULT_BRANDS, DEFAULT_EXCLUDE, DEFAULT_KEYWORDS,
+    DEFAULT_RADIUS_KM, DEFAULT_SCAN_HOURS, DOMAIN, EVENT_NEW, PANEL_URL, STORE_NAMES,
 )
+from .glutenfilter import GlutenFilter, parse_list
+from .stores import ALL_STORES
 
 _LOGGER = logging.getLogger(__name__)
+KEEP_DAYS = 30
+NEARBY_TTL = timedelta(days=7)
 
 
 class GlutenvrijCoordinator(DataUpdateCoordinator[dict]):
+    """Haalt aanbiedingen op, filtert op glutenvrij en bewaart ze in HA-opslag."""
+
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
-        minutes = entry.options.get(CONF_SCAN_MINUTES, DEFAULT_SCAN_MINUTES)
-        super().__init__(hass, _LOGGER, name=DOMAIN, update_interval=timedelta(minutes=minutes))
         self.entry = entry
-        self.base_url = entry.data[CONF_URL].rstrip("/")
-        self._known: set[str] | None = None
+        self.opts = {**entry.data, **entry.options}
+        super().__init__(
+            hass, _LOGGER, name=DOMAIN,
+            update_interval=timedelta(hours=self.opts.get(CONF_SCAN_HOURS, DEFAULT_SCAN_HOURS)),
+        )
+        self.store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
+        self.offers: dict[str, dict] = {}   # key -> offer dict (+ first_seen/last_seen)
+        self.runs: dict[str, dict] = {}
+        self.new_keys: set[str] = set()
+        self.last_run: str | None = None
+        self._nearby: dict = {}
+        self._nearby_key: tuple | None = None
+        self._nearby_ts: datetime | None = None
+        self.refreshing = False
+
+    # ---------- instellingen ----------
+    @property
+    def store_keys(self) -> list[str]:
+        return [s for s in self.opts.get(CONF_STORES, list(ALL_STORES)) if s in ALL_STORES]
 
     def _helper(self, key: str) -> str | None:
-        ent = self.entry.options.get(key, self.entry.data.get(key))
+        ent = self.opts.get(key)
         st = self.hass.states.get(ent) if ent else None
         if st and st.state not in ("unknown", "unavailable", ""):
             return st.state
         return None
 
     @property
-    def params(self) -> dict:
-        p = {}
-        if pc := self._helper(CONF_POSTCODE_ENTITY):
-            p["postcode"] = pc
-        if r := self._helper(CONF_RADIUS_ENTITY):
-            p["radius"] = r
-        return p
+    def postcode(self) -> str | None:
+        return self._helper(CONF_POSTCODE_ENTITY)
 
     @property
-    def folder_url(self) -> str:
-        q = "&".join(f"{k}={v}" for k, v in self.params.items())
-        return f"{self.base_url}/" + (f"?{q}" if q else "")
-
-    async def _async_update_data(self) -> dict:
-        session = async_get_clientsession(self.hass)
+    def radius(self) -> float:
         try:
-            async with session.get(f"{self.base_url}/api/offers", params=self.params, timeout=60) as r:
-                r.raise_for_status()
-                data = await r.json()
-        except Exception as err:
-            raise UpdateFailed(f"Backend niet bereikbaar: {err}") from err
+            return float(self._helper(CONF_RADIUS_ENTITY) or DEFAULT_RADIUS_KM)
+        except ValueError:
+            return DEFAULT_RADIUS_KM
 
-        keys = {o["key"] for o in data.get("offers", [])}
-        if self._known is not None:
-            new = [o for o in data["offers"] if o["key"] not in self._known]
-            if new:
-                self.hass.bus.async_fire(EVENT_NEW, {
-                    "aantal": len(new),
-                    "winkels": sorted({o["store"] for o in new}),
-                    "producten": [f'{o["name"]} ({o["store"]})' for o in new[:15]],
-                    "folder_url": self.folder_url,
-                })
-        self._known = keys
+    def _filter(self) -> GlutenFilter:
+        return GlutenFilter(
+            parse_list(self.opts.get(CONF_BRANDS, DEFAULT_BRANDS)),
+            parse_list(self.opts.get(CONF_KEYWORDS, DEFAULT_KEYWORDS)),
+            parse_list(self.opts.get(CONF_EXCLUDE, DEFAULT_EXCLUDE)),
+        )
+
+    # ---------- opslag ----------
+    async def async_load(self) -> None:
+        saved = await self.store.async_load() or {}
+        self.offers = saved.get("offers", {})
+        self.runs = saved.get("runs", {})
+        self.last_run = saved.get("last_run")
+        self.data = await self._build()
+
+    async def _save(self) -> None:
+        await self.store.async_save({"offers": self.offers, "runs": self.runs, "last_run": self.last_run})
+
+    # ---------- ophalen ----------
+    async def _async_update_data(self) -> dict:
+        self.refreshing = True
+        try:
+            return await self._scrape()
+        finally:
+            self.refreshing = False
+
+    async def _scrape(self) -> dict:
+        session = async_get_clientsession(self.hass)
+        gf = self._filter()
+        terms = gf.search_terms()
+        now = datetime.now().isoformat(timespec="seconds")
+        new_keys: set[str] = set()
+        first_run = not self.offers and not self.runs
+
+        for key in self.store_keys:
+            cls = ALL_STORES[key]
+            try:
+                matched = gf.apply(await cls(session, terms).fetch())
+            except Exception as err:  # één kapotte winkel mag de rest niet stoppen
+                _LOGGER.warning("%s: ophalen mislukt: %s", cls.name, err)
+                self.runs[key] = {"last_run": now, "ok": False, "count": 0, "error": str(err)[:300]}
+                continue
+            for o in matched:
+                d = o.to_dict()
+                prev = self.offers.get(d["key"])
+                d["first_seen"] = prev["first_seen"] if prev else now
+                d["last_seen"] = now
+                if not prev:
+                    new_keys.add(d["key"])
+                self.offers[d["key"]] = d
+            self.runs[key] = {"last_run": now, "ok": True, "count": len(matched), "error": None}
+            _LOGGER.debug("%s: %d glutenvrije aanbiedingen", cls.name, len(matched))
+
+        cutoff = (datetime.now() - timedelta(days=KEEP_DAYS)).isoformat()
+        self.offers = {k: v for k, v in self.offers.items() if v["last_seen"] >= cutoff}
+        self.last_run = now
+        self.new_keys = new_keys
+        await self._save()
+        data = await self._build()
+
+        if new_keys and not first_run:
+            new = [o for o in data["offers"] if o["key"] in new_keys]
+            self.hass.bus.async_fire(EVENT_NEW, {
+                "aantal": len(new),
+                "winkels": sorted({o["store"] for o in new}),
+                "producten": [f'{o["name"]} ({STORE_NAMES.get(o["store"], o["store"])})' for o in new[:15]],
+                "folder_url": f"/{PANEL_URL}",
+            })
         return data
 
-    async def async_refresh_backend(self) -> None:
-        session = async_get_clientsession(self.hass)
-        headers = {}
-        if tok := self.entry.data.get(CONF_TOKEN):
-            headers["Authorization"] = f"Bearer {tok}"
-        async with session.post(f"{self.base_url}/api/refresh", headers=headers, timeout=30) as r:
-            r.raise_for_status()
+    async def _get_nearby(self) -> dict:
+        pc = self.postcode
+        if not pc:
+            return {}
+        key = (pc.replace(" ", "").upper(), self.radius, tuple(self.store_keys))
+        if key == self._nearby_key and self._nearby_ts and datetime.now() - self._nearby_ts < NEARBY_TTL:
+            return self._nearby
+        try:
+            self._nearby = await locator.nearby(
+                async_get_clientsession(self.hass), pc, self.radius,
+                {k: ALL_STORES[k].osm_brand for k in self.store_keys},
+            )
+            self._nearby_key, self._nearby_ts = key, datetime.now()
+        except Exception as err:
+            _LOGGER.warning("Filialen zoeken mislukt: %s", err)
+        return self._nearby
+
+    async def _build(self) -> dict:
+        today = date.today().isoformat()
+        stale = (datetime.now() - timedelta(hours=36)).isoformat()
+        offers = [
+            {**o, "is_new": o["key"] in self.new_keys}
+            for o in self.offers.values()
+            if (o.get("valid_to") and o["valid_to"] >= today) or (not o.get("valid_to") and o["last_seen"] >= stale)
+        ]
+        offers.sort(key=lambda o: (o["store"], -(o.get("discount_pct") or 0), o["name"]))
+        near = await self._get_nearby()
+        stores = {
+            k: {
+                "name": ALL_STORES[k].name,
+                "experimental": ALL_STORES[k].experimental,
+                "count": sum(o["store"] == k for o in offers),
+                "nearby": near.get(k, [])[:3],
+                "run": self.runs.get(k),
+            }
+            for k in self.store_keys
+        }
+        return {
+            "updated": self.last_run, "postcode": self.postcode, "radius_km": self.radius,
+            "total": len(offers), "new_count": sum(o["is_new"] for o in offers),
+            "stores": stores, "offers": offers,
+        }
+
+    async def async_rebuild(self) -> None:
+        """Opnieuw opbouwen zonder te scrapen (bv. na wijziging postcode-helper)."""
+        self.data = await self._build()
+        self.async_update_listeners()

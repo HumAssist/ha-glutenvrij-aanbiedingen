@@ -15,11 +15,12 @@ jobs:
         with:
           category: integration
           ignore: brands
-  backend:
+  tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/build-push-action@v6
+      - uses: actions/setup-python@v5
         with:
-          context: ./backend
-          push: false
+          python-version: "3.13"
+      - run: pip install pytest-homeassistant-custom-component home-assistant-frontend
+      - run: pytest -q

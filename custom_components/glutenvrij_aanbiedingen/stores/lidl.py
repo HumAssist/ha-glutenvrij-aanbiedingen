@@ -11,14 +11,13 @@ class Lidl(Store):
     key, name, osm_brand = "lidl", "Lidl", "Lidl"
 
     async def search(self, term: str) -> list[Offer]:
-        r = await self.client.get(
+        data = await self.get_json(
             API,
             params={"q": term, "locale": "nl_NL", "assortment": "NL", "version": "2.1.0", "fetchsize": 96},
             headers={"User-Agent": BROWSER_UA, "Accept": "application/json"},
         )
-        r.raise_for_status()
         out: list[Offer] = []
-        for item in r.json().get("items", []):
+        for item in data.get("items", []):
             d = (item.get("gridbox") or {}).get("data") or {}
             price = d.get("price") or {}
             discount = price.get("discount") or {}
