@@ -1,0 +1,41 @@
+blueprint:
+  name: Glutenvrije aanbiedingen – melding bij nieuwe
+  description: Stuurt een pushmelding met link naar de Glutenvrij-folder in HA zodra er nieuwe glutenvrije aanbiedingen zijn.
+  domain: automation
+  input:
+    notify_device:
+      name: Telefoon
+      selector:
+        device:
+          integration: mobile_app
+    alleen_winkels:
+      name: Alleen deze winkels (leeg = alle)
+      default: []
+      selector:
+        select:
+          multiple: true
+          options:
+            - {label: Albert Heijn, value: ah}
+            - {label: Jumbo, value: jumbo}
+            - {label: Lidl, value: lidl}
+            - {label: Aldi, value: aldi}
+            - {label: PLUS, value: plus}
+            - {label: Ekoplaza, value: ekoplaza}
+mode: queued
+trigger:
+  - platform: event
+    event_type: glutenvrij_aanbiedingen_nieuw
+variables:
+  filter: !input alleen_winkels
+  winkels: "{{ trigger.event.data.winkels }}"
+condition:
+  - "{{ filter | count == 0 or (winkels | select('in', filter) | list | count) > 0 }}"
+action:
+  - domain: mobile_app
+    type: notify
+    device_id: !input notify_device
+    title: "🌾 {{ trigger.event.data.aantal }} nieuwe glutenvrije aanbieding(en)"
+    message: "{{ trigger.event.data.producten[:5] | join(', ') }}"
+    data:
+      url: "{{ trigger.event.data.folder_url }}"
+      clickAction: "{{ trigger.event.data.folder_url }}"

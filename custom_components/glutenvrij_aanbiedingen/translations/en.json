@@ -1,0 +1,50 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Gluten-free offers",
+        "description": "Choose stores and the helpers holding your postcode and search radius. The first fetch can take a few minutes.",
+        "data": {
+          "stores": "Stores",
+          "postcode_entity": "Postcode helper",
+          "radius_entity": "Radius helper (km)",
+          "scan_hours": "Fetch every"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Already configured"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Settings",
+        "data": {
+          "stores": "Stores",
+          "postcode_entity": "Postcode helper",
+          "radius_entity": "Radius helper (km)",
+          "scan_hours": "Fetch every",
+          "brands": "Gluten-free brands (one per line)",
+          "keywords": "Keywords (one per line)",
+          "exclude": "Exclude if text contains (one per line)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "totaal": {
+        "name": "Total"
+      },
+      "nieuw": {
+        "name": "New"
+      }
+    },
+    "button": {
+      "vernieuwen": {
+        "name": "Fetch now"
+      }
+    }
+  }
+}

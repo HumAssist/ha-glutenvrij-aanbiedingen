@@ -1,0 +1,40 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Glutenvrije aanbiedingen",
+        "description": "Kies de winkels en de helpers met je postcode en zoekstraal. Het eerste ophalen kan een paar minuten duren.",
+        "data": {
+          "stores": "Winkels",
+          "postcode_entity": "Helper met postcode",
+          "radius_entity": "Helper met straal (km)",
+          "scan_hours": "Ophalen elke"
+        }
+      }
+    },
+    "abort": {"single_instance_allowed": "Deze integratie is al ingesteld"}
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Instellingen",
+        "data": {
+          "stores": "Winkels",
+          "postcode_entity": "Helper met postcode",
+          "radius_entity": "Helper met straal (km)",
+          "scan_hours": "Ophalen elke",
+          "brands": "Glutenvrije merken (één per regel)",
+          "keywords": "Trefwoorden (één per regel)",
+          "exclude": "Uitsluiten als tekst bevat (één per regel)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "totaal": {"name": "Totaal"},
+      "nieuw": {"name": "Nieuw"}
+    },
+    "button": {"vernieuwen": {"name": "Nu ophalen"}}
+  }
+}

@@ -1,53 +1,51 @@
-# Glutenvrije aanbiedingen
+# Glutenvrije aanbiedingen voor Home Assistant
 
-Zoekt elke dag de glutenvrije aanbiedingen bij **Albert Heijn, Jumbo, Lidl, Aldi, PLUS en Ekoplaza** en toont ze als overzichtelijke folder, met de dichtstbijzijnde filialen. Komt met een Home Assistant-integratie (HACS) voor sensors en meldingen.
+Zoekt automatisch de glutenvrije aanbiedingen bij **Albert Heijn, Jumbo, Lidl, Aldi, PLUS en Ekoplaza**. Je ziet ze als folder in de zijbalk van Home Assistant, met de dichtstbijzijnde filialen erbij, en je krijgt een melding zodra er iets nieuws is.
 
-```
-[Docker-backend]  scrapers → glutenvrij-filter → SQLite → folderpagina + JSON-API
-        ▲                                                     │
-        └──────── postcode/straal (HA-helpers) ── [HA-integratie: sensors, knop, event]
-```
+Alles draait binnen HA zelf: geen Docker, geen add-on en geen API-sleutels.
 
-## 1. Backend (Docker via Komodo)
-1. In Komodo maak je een Stack aan op basis van deze repo, met `docker-compose.yml`.
-2. Deploy de stack. De folder staat daarna op `http://<homelab>:8085/`.
-3. Pas de merken en trefwoorden aan in `./config/brands.yaml`. Er is geen herstart nodig.
+## Installatie
+1. **HACS:** ga naar ⋮ → *Custom repositories*, voeg deze repo toe (type *Integration*) en installeer *Glutenvrije aanbiedingen*. Herstart daarna HA.
+   Zonder HACS kopieer je `custom_components/glutenvrij_aanbiedingen` naar `/config/custom_components/` en herstart je HA.
+2. **Helpers** (optioneel, nodig voor filialen in de buurt): ga naar *Instellingen → Apparaten & diensten → Helpers*.
+   - Tekst: `input_text.glutenvrij_postcode`, bijvoorbeeld `1234AB`
+   - Nummer: `input_number.glutenvrij_straal`, van 1 tot 50 km
+3. Ga naar *Integratie toevoegen → Glutenvrije aanbiedingen* en kies de winkels, de helpers en hoe vaak er opgehaald wordt.
 
-| Variabele | Standaard | Uitleg |
-|---|---|---|
-| `GV_SCHEDULE` | `0 7 * * *` | Cron voor het ophalen |
-| `GV_STORES` | alle | Welke winkels worden opgehaald |
-| `GV_POSTCODE` / `GV_RADIUS_KM` | leeg / 10 | Fallback als HA niets meestuurt |
-| `GV_API_TOKEN` | leeg | Beschermt `POST /api/refresh` |
+Het eerste ophalen gebeurt op de achtergrond en duurt een paar minuten.
 
-API: `GET /api/offers?postcode=1234AB&radius=10`, `GET /api/status`, `POST /api/refresh`.
+## Wat je krijgt
+- **Zijbalk "Glutenvrij":** een folder per winkel met foto, prijs, korting, geldigheid en de dichtstbijzijnde filialen. Met de knop *Nu ophalen* start je direct een nieuwe ronde.
+- **Sensors:**
+  - `sensor.glutenvrije_aanbiedingen_totaal`
+  - `sensor.glutenvrije_aanbiedingen_nieuw`
+  - één sensor per winkel, met de attributen `aanbiedingen`, `filialen_dichtbij` en `fout`
+- **Knop:** `button.glutenvrije_aanbiedingen_nu_ophalen`
+- **Event:** `glutenvrij_aanbiedingen_nieuw`, met de velden `aantal`, `winkels`, `producten` en `folder_url`
+- **Blueprint voor meldingen:** [importeer deze](blueprints/automation/glutenvrij_aanbiedingen/melding_nieuwe_aanbiedingen.yaml). Als je op de melding tikt, opent de folder.
 
-## 2. Home Assistant (HACS)
-1. In HACS ga je naar ⋮ → *Custom repositories*, voeg je deze repo toe (type *Integration*) en installeer je hem. Herstart daarna HA.
-2. Maak twee helpers aan:
-   - `input_text.glutenvrij_postcode`, bijvoorbeeld `1234AB`
-   - `input_number.glutenvrij_straal`, bijvoorbeeld van 1 tot 50 km
-3. Ga naar *Instellingen → Integraties → Toevoegen → Glutenvrije aanbiedingen*. Vul de backend-URL in en kies de twee helpers.
+## Glutenvrij herkennen
+Een product telt mee als het aan één van deze voorwaarden voldoet. De lijsten pas je aan via *Integratie → Configureren*.
+1. De winkel geeft zelf een glutenvrij-label (AH, Ekoplaza en deels Jumbo).
+2. Het merk staat op de merkenlijst, bijvoorbeeld Schär, Consenza of Damhert.
+3. De naam bevat een trefwoord, zoals "glutenvrij".
 
-**Entiteiten**
-- `sensor.glutenvrije_aanbiedingen_totaal`, met de attributen `folder_url` en `per_winkel`
-- `sensor.glutenvrije_aanbiedingen_nieuw`
-- `sensor.glutenvrije_aanbiedingen_<winkel>`, met de attributen `aanbiedingen`, `filialen_dichtbij` en `fout`
-- `button.glutenvrije_aanbiedingen_nu_ophalen`
-- Het event `glutenvrij_aanbiedingen_nieuw`, met de velden `aantal`, `winkels`, `producten` en `folder_url`
-
-**Melding:** importeer de blueprint `blueprints/automation/glutenvrij_aanbiedingen/melding_nieuwe_aanbiedingen.yaml`.
-
-**Dashboard:** gebruik een Webpagina-kaart (iframe) met `http://<homelab>:8085/?postcode=...`. Je kunt ook een Markdown-kaart maken op basis van de attributen van de winkelsensor.
+De uitsluitlijst gaat altijd voor. Staat er bijvoorbeeld "bevat gluten" in de tekst, dan telt het product niet mee.
 
 ## Status per winkel
-| Winkel | Bron | Glutenvrij herkennen | Status |
-|---|---|---|---|
-| AH | app-API | label + merk/trefwoord | te testen |
-| Jumbo | mobiele API | badges + merk/trefwoord | te testen |
-| Lidl | zoek-API lidl.nl | merk/trefwoord | te testen |
-| Aldi, PLUS, Ekoplaza | zoekpagina (JSON-LD) | merk/trefwoord | experimenteel |
+| Winkel | Bron | Status |
+|---|---|---|
+| AH | app-API | te testen |
+| Jumbo | mobiele API | te testen |
+| Lidl | zoek-API van lidl.nl | te testen |
+| Aldi, PLUS, Ekoplaza | zoekpagina (JSON-LD) | experimenteel |
 
-Alle bronnen zijn onofficieel en kunnen veranderen. Als één winkel faalt, blijven de andere gewoon werken. De fout zie je in de folder en in het attribuut `fout`.
+Alle bronnen zijn onofficieel en kunnen zonder aankondiging veranderen. Als één winkel faalt, blijven de andere werken. De fout zie je in de folder en in het attribuut `fout`.
 
-**Filialen** komen uit OpenStreetMap (Overpass) en de postcode wordt omgezet via PDOK. Voorraad per filiaal is niet beschikbaar.
+**Filialen** komen uit OpenStreetMap (Overpass) en de postcode wordt omgezet via PDOK. Voorraad per filiaal geven de winkels niet vrij.
+
+## Ontwikkelen
+```bash
+pip install pytest-homeassistant-custom-component home-assistant-frontend
+pytest -q
+```
