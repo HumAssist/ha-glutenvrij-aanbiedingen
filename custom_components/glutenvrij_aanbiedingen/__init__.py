@@ -75,7 +75,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: GlutenvrijConfigEntry) -
             hass,
             webcomponent_name="glutenvrij-panel",
             frontend_url_path=PANEL_URL,
-            module_url=f"{STATIC_URL}/glutenvrij-panel.js?v=0.4.0",
+            module_url=f"{STATIC_URL}/glutenvrij-panel.js?v=0.4.1",
             sidebar_title="Glutenvrij",
             sidebar_icon="mdi:barley-off",
             require_admin=False,

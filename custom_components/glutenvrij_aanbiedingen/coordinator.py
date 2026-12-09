@@ -38,9 +38,9 @@ class GlutenvrijCoordinator(DataUpdateCoordinator[dict]):
         self.runs: dict[str, dict] = {}
         self.new_keys: set[str] = set()
         self.last_run: str | None = None
-        self._nearby: dict = {}
-        self._nearby_key: tuple | None = None
-        self._nearby_ts: datetime | None = None
+        self._nearby_cache: dict = {}  # "postcode|straal|winkels" -> {"ts": iso, "data": {...}}
+        self.nearby_error: str | None = None
+        self._nearby_pending: set[str] = set()
         self.refreshing = False
         self._session = None
         self._postcode: str | None = self.opts.get(CONF_POSTCODE) or None
@@ -89,11 +89,13 @@ class GlutenvrijCoordinator(DataUpdateCoordinator[dict]):
         saved = await self.store.async_load() or {}
         self.offers = saved.get("offers", {})
         self.runs = saved.get("runs", {})
+        self._nearby_cache = saved.get("nearby", {})
         self.last_run = saved.get("last_run")
         self.data = await self._build()
 
     async def _save(self) -> None:
-        await self.store.async_save({"offers": self.offers, "runs": self.runs, "last_run": self.last_run})
+        await self.store.async_save({"offers": self.offers, "runs": self.runs, "last_run": self.last_run,
+                                     "nearby": self._nearby_cache})
 
     # ---------- ophalen ----------
     async def _async_update_data(self) -> dict:
@@ -122,6 +124,9 @@ class GlutenvrijCoordinator(DataUpdateCoordinator[dict]):
                 _LOGGER.warning("%s: ophalen mislukt: %s", cls.name, err)
                 self.runs[key] = {"last_run": now, "ok": False, "count": 0, "error": str(err)[:300]}
                 continue
+            # aanbiedingen van deze winkel die niet meer gevonden worden, vervallen direct
+            current_keys = {o.key for o in matched}
+            self.offers = {k: v for k, v in self.offers.items() if v["store"] != key or k in current_keys}
             for o in matched:
                 d = o.to_dict()
                 prev = self.offers.get(d["key"])
@@ -151,21 +156,36 @@ class GlutenvrijCoordinator(DataUpdateCoordinator[dict]):
         return data
 
     async def _get_nearby(self) -> dict:
+        """Geeft gecachte filialen direct terug; ophalen gebeurt op de achtergrond (kan ~1 min duren)."""
         pc = self.postcode
         if not pc:
             return {}
-        key = (pc.replace(" ", "").upper(), self.radius, tuple(self.store_keys))
-        if key == self._nearby_key and self._nearby_ts and datetime.now() - self._nearby_ts < NEARBY_TTL:
-            return self._nearby
+        key = f"{pc.replace(' ', '').upper()}|{self.radius:g}|{','.join(self.store_keys)}"
+        hit = self._nearby_cache.get(key)
+        fresh = hit and datetime.now() - datetime.fromisoformat(hit["ts"]) < NEARBY_TTL
+        if not fresh and key not in self._nearby_pending:
+            self._nearby_pending.add(key)
+            self.entry.async_create_background_task(
+                self.hass, self._fetch_nearby(key, pc, self.radius), f"{DOMAIN}_filialen"
+            )
+        return hit["data"] if hit else {}
+
+    async def _fetch_nearby(self, key: str, pc: str, radius: float) -> None:
         try:
-            self._nearby = await locator.nearby(
-                async_get_clientsession(self.hass), pc, self.radius,
+            data = await locator.nearby(
+                async_get_clientsession(self.hass), pc, radius,
                 {k: ALL_STORES[k].osm_brand for k in self.store_keys},
             )
-            self._nearby_key, self._nearby_ts = key, datetime.now()
-        except Exception as err:
+        except Exception as err:  # noqa: BLE001
             _LOGGER.warning("Filialen zoeken mislukt: %s", err)
-        return self._nearby
+            self.nearby_error = str(err)[:300]
+        else:
+            self.nearby_error = None
+            self._nearby_cache = {key: {"ts": datetime.now().isoformat(), "data": data}}
+            await self._save()
+        finally:
+            self._nearby_pending.discard(key)
+        await self.async_rebuild()
 
     async def _build(self) -> dict:
         today = date.today().isoformat()
@@ -190,6 +210,8 @@ class GlutenvrijCoordinator(DataUpdateCoordinator[dict]):
         return {
             "updated": self.last_run, "postcode": self.postcode, "radius_km": self.radius,
             "total": len(offers), "new_count": sum(o["is_new"] for o in offers),
+            "nearby_error": self.nearby_error,
+            "nearby_loading": bool(self._nearby_pending),
             "stores": stores, "offers": offers,
         }
 
