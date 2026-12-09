@@ -23,7 +23,7 @@ STORE_NAMES = {
 
 DEFAULT_BRANDS = [
     "Schär", "Schar", "Consenza", "Damhert", "AH Glutenvrij", "Jumbo Glutenvrij", "Free From",
-    "Bezgluten", "Le Pain des Fleurs", "Nairn's", "Genius", "Semper", "Glutafin", "Proceli",
+    "Bezgluten", "Le Pain des Fleur", "Nairn's", "Genius", "Semper", "Glutafin", "Proceli",
     "BFree", "Snack a Jacks", "Barilla Glutenvrij", "Valeo",
 ]
 DEFAULT_KEYWORDS = ["glutenvrij", "gluten-vrij", "glutenfree", "gluten free", "zonder gluten", "vrij van gluten"]

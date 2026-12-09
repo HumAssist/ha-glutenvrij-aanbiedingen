@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.aiohttp_client import async_create_clientsession, async_get_clientsession
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
@@ -42,6 +42,7 @@ class GlutenvrijCoordinator(DataUpdateCoordinator[dict]):
         self._nearby_key: tuple | None = None
         self._nearby_ts: datetime | None = None
         self.refreshing = False
+        self._session = None
         self._postcode: str | None = self.opts.get(CONF_POSTCODE) or None
         self._radius: float = float(self.opts.get(CONF_RADIUS, DEFAULT_RADIUS_KM))
 
@@ -103,7 +104,10 @@ class GlutenvrijCoordinator(DataUpdateCoordinator[dict]):
             self.refreshing = False
 
     async def _scrape(self) -> dict:
-        session = async_get_clientsession(self.hass)
+        if self._session is None:
+            # lidl.nl stuurt een header > 8 KB (CSP); standaard-aiohttp weigert dat
+            self._session = async_create_clientsession(self.hass, max_field_size=65536, max_line_size=65536)
+        session = self._session
         gf = self._filter()
         terms = gf.search_terms()
         now = datetime.now().isoformat(timespec="seconds")

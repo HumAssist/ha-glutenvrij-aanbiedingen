@@ -8,22 +8,33 @@ from .base import BROWSER_UA, Store, parse_date, to_float
 
 API = "https://www.ekoplaza.nl/api/search"
 PROMO_FILTER = [["ae-combineren-aanbiedingen-nieuw='Aanbieding'"]]
+GLUTENFREE_FILTER = PROMO_FILTER + [["ae-allergieen='Zonder gluten'"]]
 
 
 class Ekoplaza(Store):
     key, name, osm_brand = "ekoplaza", "Ekoplaza", "Ekoplaza"
 
-    async def search(self, term: str) -> list[Offer]:
+    async def fetch(self) -> list[Offer]:
+        # 1) aanbiedingen die Ekoplaza zelf als 'zonder gluten' markeert, 2) merk/trefwoord-zoektermen
+        labelled = await self.search("glutenvrij", GLUTENFREE_FILTER)
+        for o in labelled:
+            o.store_label_glutenfree = True
+        seen = {o.product_id: o for o in labelled}
+        for o in await super().fetch():
+            seen.setdefault(o.product_id, o)
+        return list(seen.values())
+
+    async def search(self, term: str, facets: list | None = None) -> list[Offer]:
         data = await self.get_json(
             API,
             params={"searchTerm": term, "culture": "nl-NL", "take": 100,
-                    "facetFilters": json.dumps(PROMO_FILTER)},
+                    "facetFilters": json.dumps(facets or PROMO_FILTER)},
             headers={"User-Agent": BROWSER_UA, "Accept": "application/json"},
         )
         out: list[Offer] = []
         for item in data.get("items", []):
             p = item.get("product") or item
-            fields = {f.get("name") or f.get("key"): f.get("value") for f in (p.get("fields") or []) if isinstance(f, dict)}
+            fields = {f.get("code") or f.get("name"): f.get("value") for f in (p.get("fields") or []) if isinstance(f, dict)}
             certs = str(fields.get("PFC_CertificationsLabel") or "")
             disc = (p.get("discounts") or [{}])[0]
             label = (p.get("label") or {}).get("name") or disc.get("label") or ""

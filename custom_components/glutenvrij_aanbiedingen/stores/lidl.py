@@ -64,7 +64,11 @@ class Lidl(Store):
                 product_id=pid,
                 name=d.get("fullTitle") or d.get("title", ""),
                 brand=brand.get("name") if isinstance(brand, dict) else brand,
-                description=re.sub(r"<[^>]+>", " ", (d.get("keyfacts") or {}).get("description") or ""),
+                description=" ".join(filter(None, [
+                    re.sub(r"<[^>]+>", " ", (d.get("keyfacts") or {}).get("description") or ""),
+                    # glutenvrij-info staat vaak alleen in de alt-tekst van de foto's
+                    *[i.get("accessibility") for i in d.get("imageList_V1") or [] if isinstance(i, dict)],
+                ])),
                 image=d.get("image"),
                 url=BASE + d["canonicalUrl"] if d.get("canonicalUrl") else None,
                 price=to_float(price.get("price")),

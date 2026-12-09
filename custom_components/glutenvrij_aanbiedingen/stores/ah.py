@@ -40,8 +40,11 @@ class AlbertHeijn(Store):
                 headers=headers,
             )
             for p in data.get("products", []):
-                if not p.get("isBonus"):
-                    continue
+                mech = (p.get("bonusMechanism") or "").lower()
+                if (not p.get("isBonus") or "volume voordeel" in mech
+                        or str(p.get("bonusEndDate", "")).startswith("2999")):
+                    continue  # permanente multipack-'voordelen' zijn geen echte bonus
+                current = to_float(p.get("currentPrice"))
                 # Zoeken op "glutenvrij" geeft ook komkommers e.d.: alleen titel+merk telt (strenge match)
                 imgs = sorted(p.get("images") or [], key=lambda i: i.get("width", 0))
                 out.append(
@@ -52,8 +55,9 @@ class AlbertHeijn(Store):
                         brand=p.get("brand"),
                         image=imgs[-1]["url"] if imgs else None,
                         url=f"https://www.ah.nl/producten/product/wi{p.get('webshopId')}",
-                        price=to_float(p.get("currentPrice")),
-                        old_price=to_float(p.get("priceBeforeBonus")),
+                        # bij x-voor-y-acties is currentPrice leeg: toon normale prijs + mechanisme
+                        price=current or to_float(p.get("priceBeforeBonus")),
+                        old_price=to_float(p.get("priceBeforeBonus")) if current else None,
                         promo_text=p.get("bonusMechanism"),
                         extra={"strict": True},
                         valid_from=parse_date(p.get("bonusStartDate")),

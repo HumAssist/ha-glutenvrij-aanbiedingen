@@ -36,7 +36,7 @@ async def test_ekoplaza():
     data = {"items": [{"product": {"id": 5, "name": "Pizzabodem", "brand": {"name": "Schnitzer"},
              "price": {"inclTax": 2.23}, "originalPrice": {"inclTax": 2.79}, "label": {"name": "20% korting|"},
              "discounts": [{"startDate": "2026-12-09", "endDate": "2026-12-15"}],
-             "fields": [{"name": "PFC_CertificationsLabel", "value": "EU-BIO|Glutenvrij"}], "url": "/p/5"}}]}
+             "fields": [{"code": "PFC_CertificationsLabel", "value": "EU-BIO|Glutenvrij"}], "url": "/p/5"}}]}
     s = Ekoplaza(None, ["glutenvrij"])
     s.get_json = AsyncMock(return_value=data)
     out = await s.search("glutenvrij")
@@ -53,3 +53,17 @@ async def test_jumbo():
     s.post_json = AsyncMock(return_value=data)
     out = await s.search("glutenvrij")
     assert len(out) == 1 and out[0].price == 2.49 and out[0].promo_text == "2 voor 2,99"
+
+
+async def test_ah_skips_volume_voordeel():
+    from custom_components.glutenvrij_aanbiedingen.stores.ah import AlbertHeijn
+    data = {"products": [
+        {"webshopId": 1, "title": "AH Glutenvrij koekjes", "isBonus": True, "bonusMechanism": "3 voor 3.00",
+         "bonusStartDate": "2026-12-07", "bonusEndDate": "2026-12-13", "currentPrice": None, "priceBeforeBonus": 1.49},
+        {"webshopId": 2, "title": "Glutenvrij multipack", "isBonus": True, "bonusMechanism": "10% volume voordeel",
+         "bonusEndDate": "2999-12-31"}], "page": {"totalPages": 1}}
+    s = AlbertHeijn(None, [])
+    s._auth = AsyncMock(return_value={})
+    s.get_json = AsyncMock(return_value=data)
+    out = await s.search("glutenvrij")
+    assert [o.product_id for o in out] == ["1"] and out[0].price == 1.49 and out[0].old_price is None
