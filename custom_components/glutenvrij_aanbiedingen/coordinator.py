@@ -124,6 +124,9 @@ class GlutenvrijCoordinator(DataUpdateCoordinator[dict]):
                 _LOGGER.warning("%s: ophalen mislukt: %s", cls.name, err)
                 self.runs[key] = {"last_run": now, "ok": False, "count": 0, "error": str(err)[:300]}
                 continue
+            # aanbiedingen van deze winkel die niet meer gevonden worden, vervallen direct
+            current_keys = {o.key for o in matched}
+            self.offers = {k: v for k, v in self.offers.items() if v["store"] != key or k in current_keys}
             for o in matched:
                 d = o.to_dict()
                 prev = self.offers.get(d["key"])

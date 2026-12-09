@@ -73,3 +73,26 @@ async def test_invalid_postcode(hass: HomeAssistant):
     r = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     r = await hass.config_entries.flow.async_configure(r["flow_id"], {"stores": ["lidl"], "postcode": "abc", "radius_km": 10, "scan_hours": 6})
     assert r["type"] is FlowResultType.FORM and r["errors"] == {"postcode": "invalid_postcode"}
+
+
+async def test_stale_offers_removed(hass: HomeAssistant):
+    from contextlib import ExitStack
+    from custom_components.glutenvrij_aanbiedingen.stores import ALL_STORES
+    batches = [[Offer("lidl", "1", "Schär brood", valid_to=END), Offer("lidl", "2", "Glutenvrij multipack", valid_to=date(2999, 12, 31))],
+               [Offer("lidl", "1", "Schär brood", valid_to=END)]]
+
+    async def fetch(self):
+        return list(batches[0]) if self.key == "lidl" else []
+
+    stack = ExitStack()
+    for cls in ALL_STORES.values():
+        stack.enter_context(patch.object(cls, "fetch", fetch))
+    with stack:
+        r = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+        await hass.config_entries.flow.async_configure(r["flow_id"], {"stores": ["lidl"], "radius_km": 10, "scan_hours": 6})
+        await hass.async_block_till_done()
+        assert hass.states.get("sensor.glutenvrije_aanbiedingen_total").state == "2"
+        batches.pop(0)
+        await hass.services.async_call("button", "press", {"entity_id": "button.glutenvrije_aanbiedingen_fetch_now"}, blocking=True)
+        await hass.async_block_till_done()
+        assert hass.states.get("sensor.glutenvrije_aanbiedingen_total").state == "1"
