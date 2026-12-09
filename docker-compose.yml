@@ -1,0 +1,19 @@
+# Komodo: Stack → "Files on server" of "Git repo" → dit bestand.
+services:
+  glutenvrij:
+    build: ./backend
+    image: glutenvrij-aanbiedingen:latest
+    container_name: glutenvrij
+    restart: unless-stopped
+    ports:
+      - "8085:8080"
+    environment:
+      TZ: Europe/Amsterdam
+      GV_SCHEDULE: "0 7 * * *"          # cron, dagelijks 07:00
+      GV_STORES: "ah,jumbo,lidl,aldi,plus,ekoplaza"
+      GV_POSTCODE: ""                   # fallback; HA stuurt de helper-waarde mee
+      GV_RADIUS_KM: "10"
+      GV_API_TOKEN: ""                  # optioneel, beschermt /api/refresh
+    volumes:
+      - ./data:/data
+      - ./config:/config                # brands.yaml wordt hier aangemaakt

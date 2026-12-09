@@ -1,0 +1,36 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Glutenvrije aanbiedingen",
+        "description": "Koppel aan de Docker-backend.",
+        "data": {
+          "url": "Backend-URL",
+          "token": "API-token (optioneel)",
+          "postcode_entity": "Helper met postcode",
+          "radius_entity": "Helper met straal (km)"
+        }
+      }
+    },
+    "error": {"cannot_connect": "Backend niet bereikbaar"},
+    "abort": {"already_configured": "Deze backend is al gekoppeld"}
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "postcode_entity": "Helper met postcode",
+          "radius_entity": "Helper met straal (km)",
+          "scan_minutes": "Bijwerken elke (minuten)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "totaal": {"name": "Totaal"},
+      "nieuw": {"name": "Nieuw"}
+    },
+    "button": {"vernieuwen": {"name": "Nu ophalen"}}
+  }
+}

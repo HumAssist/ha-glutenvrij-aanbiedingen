@@ -1,0 +1,48 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Gluten-free offers",
+        "description": "Connect to the Docker backend.",
+        "data": {
+          "url": "Backend URL",
+          "token": "API token (optional)",
+          "postcode_entity": "Postcode helper",
+          "radius_entity": "Radius helper (km)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot reach backend"
+    },
+    "abort": {
+      "already_configured": "Backend already configured"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "postcode_entity": "Postcode helper",
+          "radius_entity": "Radius helper (km)",
+          "scan_minutes": "Update every (minutes)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "totaal": {
+        "name": "Total"
+      },
+      "nieuw": {
+        "name": "New"
+      }
+    },
+    "button": {
+      "vernieuwen": {
+        "name": "Fetch now"
+      }
+    }
+  }
+}
